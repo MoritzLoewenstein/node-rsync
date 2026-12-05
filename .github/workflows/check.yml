@@ -1,0 +1,38 @@
+name: Check and optionally publish
+
+on:
+  workflow_call:
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Read pnpm version
+        id: pnpm
+        run: echo "version=$(jq -r '.engines.pnpm' package.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: ${{ steps.pnpm.outputs.version }}
+
+      - run: sudo apt-get update && sudo apt-get install -y rsync
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm biome:ci
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build
+
+      - name: Publish to npm
+        if: github.ref == 'refs/heads/main'
+        run: npm publish --tag latest --provenance || echo "Already published version $(node -p "require('./package.json').version")"
