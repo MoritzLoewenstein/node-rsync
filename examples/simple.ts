@@ -7,7 +7,7 @@
  * and executed command string.
  */
 
-import Rsync from "../dist/index.js";
+import Rsync from "../dist/index.mjs";
 
 const cmd = new Rsync({
 	flags: "avz",
